@@ -1,0 +1,182 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consulta tributária -NCM - LS Contabilidade - Reforma Tributária (IBS/CBS)</title>
+    
+    <script src="dados.js"></script>
+    
+    <style>
+        :root {
+            --cor-principal-azul: #1e3a8a;
+            --cor-destaque-laranja: #f97316;
+            --cor-fundo-suave: #eef2f5;
+            --cor-cartao: #ffffff;
+            --cor-texto: #333333;
+            --cor-texto-suave: #7f8c8d;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--cor-fundo-suave);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .cartao {
+            background-color: var(--cor-cartao);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            width: 100%;
+            max-width: 550px;
+            box-sizing: border-box;
+        }
+
+        .cabecalho { text-align: center; margin-bottom: 30px; }
+        .cabecalho img { max-width: 150px; height: auto; margin-bottom: 15px; }
+        .cabecalho h1 { font-size: 20px; color: var(--cor-principal-azul); margin: 0; font-weight: 600; }
+        .cabecalho p { font-size: 14px; color: var(--cor-texto-suave); margin: 5px 0 0 0; }
+
+        .grupo-input { display: flex; gap: 10px; margin-bottom: 25px; }
+        input { flex: 1; padding: 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; transition: border-color 0.3s; }
+        input:focus { border-color: var(--cor-principal-azul); outline: none; }
+        
+        button { border: none; padding: 14px 24px; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; transition: background-color 0.3s; }
+        .btn-consultar { background-color: var(--cor-principal-azul); color: white; }
+        .btn-consultar:hover { background-color: #172e6d; }
+        .btn-limpar { background-color: #f1f5f9; color: var(--cor-texto); display: none; }
+        .btn-limpar:hover { background-color: #e2e8f0; }
+
+        #resultado { display: none; background-color: #f8fafc; border: 1px solid #e9ecef; padding: 20px; border-radius: 12px; }
+        
+        /* Linha padrão (título à esquerda, valor à direita) */
+        .linha-tributo { 
+            padding: 12px 0; 
+            border-bottom: 1px dashed #e2e8f0; 
+            font-size: 15px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        
+        /* Nova regra: Linha em coluna para textos longos (título em cima, texto em baixo) */
+        .linha-coluna {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .linha-tributo:last-child { border-bottom: none; }
+        .linha-tributo strong { color: var(--cor-texto); }
+        
+        /* Nova regra: Uma caixa com fundo branco para facilitar a leitura de textos grandes */
+        .caixa-texto {
+            background-color: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px;
+            width: 100%;
+            box-sizing: border-box;
+            font-size: 14px;
+            color: #555;
+            line-height: 1.5;
+            text-align: justify;
+        }
+        
+        .destaque { color: var(--cor-destaque-laranja); font-weight: bold; font-size: 16px; }
+        .erro { color: #c0392b; text-align: center; margin-bottom: 15px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div class="cartao">
+        <div class="cabecalho">
+            <img src="logo_contabilidade.png" alt="Logo LS Contabilidade">
+            <h1>CONSULTA TRIBUTARIA - NCM</h1>
+            <p>Consulta de cClassTrib, CST, IBS e CBS</p>
+        </div>
+        
+        <div class="grupo-input">
+            <input type="text" id="campoNCM" placeholder="Digite o NCM (Ex: 01022110)" maxlength="8">
+            <button class="btn-consultar" onclick="buscarTributos()">Consultar</button>
+            <button class="btn-limpar" id="btnLimpar" onclick="limparConsulta()">Limpar</button>
+        </div>
+
+        <div id="mensagemErro" class="erro"></div>
+
+        <div id="resultado">
+            <!-- As descrições agora usam a classe 'linha-coluna' e 'caixa-texto' -->
+            <div class="linha-tributo linha-coluna">
+                <strong>Descrição do NCM:</strong> 
+                <div id="resDescricao" class="caixa-texto"></div>
+            </div>
+            
+            <div class="linha-tributo"><strong>CST:</strong> <span id="resCST"></span></div>
+            <div class="linha-tributo"><strong>cClassTrib:</strong> <span id="resClassTrib"></span></div>
+            
+            <!-- Descrição Completa do cClassTrib -->
+            <div class="linha-tributo linha-coluna">
+                <strong>Descrição da Classificação (cClassTrib):</strong> 
+                <div id="resDescClassTrib" class="caixa-texto"></div>
+            </div>
+            
+            <div class="linha-tributo"><strong>Redução IBS:</strong> <span id="resRedIBS" class="destaque"></span></div>
+            <div class="linha-tributo"><strong>Redução CBS:</strong> <span id="resRedCBS" class="destaque"></span></div>
+        </div>
+    </div>
+
+    <script>
+        function buscarTributos() {
+            const ncmDigitado = document.getElementById("campoNCM").value.trim();
+            const divResultado = document.getElementById("resultado");
+            const divErro = document.getElementById("mensagemErro");
+            const btnLimpar = document.getElementById("btnLimpar");
+
+            divErro.innerText = "";
+            divResultado.style.display = "none";
+            btnLimpar.style.display = "none";
+
+            if (ncmDigitado.length < 8) {
+                divErro.innerText = "O NCM deve ter 8 dígitos.";
+                return;
+            }
+
+            if (typeof bancoDeDados === 'undefined') {
+                divErro.innerText = "Erro: O banco de dados não foi carregado. Verifique o ficheiro dados.js.";
+                return;
+            }
+
+            const dados = bancoDeDados[ncmDigitado];
+
+            if (dados) {
+                document.getElementById("resDescricao").innerText = dados.descricao;
+                document.getElementById("resCST").innerText = dados.cst;
+                document.getElementById("resClassTrib").innerText = dados.cClassTrib;
+                document.getElementById("resDescClassTrib").innerText = dados.desc_class_trib;
+                document.getElementById("resRedIBS").innerText = dados.red_ibs;
+                document.getElementById("resRedCBS").innerText = dados.red_cbs;
+
+                divResultado.style.display = "block";
+                btnLimpar.style.display = "block";
+            } else {
+                divErro.innerText = "NCM não encontrado. Verifique se digitou corretamente.";
+                btnLimpar.style.display = "block";
+            }
+        }
+
+        function limparConsulta() {
+            document.getElementById("campoNCM").value = "";
+            document.getElementById("resultado").style.display = "none";
+            document.getElementById("mensagemErro").innerText = "";
+            document.getElementById("btnLimpar").style.display = "none";
+            document.getElementById("campoNCM").focus();
+        }
+    </script>
+</body>
+</html>
